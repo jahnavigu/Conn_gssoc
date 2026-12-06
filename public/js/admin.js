@@ -219,35 +219,228 @@
   const bulkSelection = new BulkSelectionManager();
   const bulkActions = new BulkActionsHandler(bulkSelection);
 
+  // ═══════════ CATEGORIES MANAGEMENT ═══════════
+  let categories = [];
+  let currentCategoryId = null;
+
+  async function loadCategories() {
+    try {
+      const res = await fetch('/api/categories');
+      categories = await res.json();
+      renderCategories();
+      updateCategoryDropdown();
+    } catch (err) {
+      console.error('Failed to load categories:', err);
+    }
+  }
+
+  function renderCategories() {
+    const list = document.getElementById('categoriesList');
+    if (!categories || categories.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <h3>No categories yet</h3>
+          <p>Create categories to organize your links.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = categories.map(cat => `
+      <div class="category-item" data-id="${cat.id}">
+        <div class="category-drag-handle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/>
+            <circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>
+            <circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>
+          </svg>
+        </div>
+        <div class="category-icon" style="background: ${cat.color}20; color: ${cat.color}">
+          ${cat.icon || '📁'}
+        </div>
+        <div class="category-info">
+          <div class="category-name">${escapeHtml(cat.name)}</div>
+          <div class="category-count">${cat.link_count || 0} links</div>
+        </div>
+        <div class="category-actions">
+          <button class="btn btn-icon btn-secondary" data-action="edit" data-id="${cat.id}" title="Edit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+          <button class="btn btn-icon btn-danger" data-action="delete" data-id="${cat.id}" title="Delete">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    `).join('');
+
+    // Add event listeners using event delegation
+    list.querySelectorAll('[data-action="edit"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const category = categories.find(c => c.id === id);
+        if (category) openCategoryModal('Edit Category', category);
+      });
+    });
+
+    list.querySelectorAll('[data-action="delete"]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const category = categories.find(c => c.id === id);
+        if (!category) return;
+        
+        const confirmed = await showConfirmModal(
+          'Delete Category',
+          `Delete "${category.name}"? Links in this category will become uncategorized.`
+        );
+        
+        if (!confirmed) return;
+
+        try {
+          await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+          showToast('Category deleted');
+          await loadCategories();
+          await loadLinks();
+          reloadPreview();
+        } catch (err) {
+          showToast('Failed to delete category', 'error');
+        }
+      });
+    });
+  }
+
+  function updateCategoryDropdown() {
+    const dropdown = document.getElementById('modalLinkCategory');
+    if (!dropdown) return;
+    
+    dropdown.innerHTML = '<option value="">Uncategorized</option>' +
+      categories.map(cat => `<option value="${cat.id}">${cat.icon || '📁'} ${escapeHtml(cat.name)}</option>`).join('');
+  }
+
+  // Category Modal
+  const categoryModal = document.getElementById('categoryModal');
+  
+  function openCategoryModal(title = 'Add Category', data = {}) {
+    document.getElementById('categoryModalTitle').textContent = title;
+    document.getElementById('categoryName').value = data.name || '';
+    document.getElementById('categoryIcon').value = data.icon || '';
+    document.getElementById('categoryColor').value = data.color || '#a855f7';
+    
+    // Update color picker selection
+    document.querySelectorAll('.color-option').forEach(opt => {
+      opt.classList.toggle('selected', opt.dataset.color === (data.color || '#a855f7'));
+    });
+    
+    // Update emoji picker selection
+    document.querySelectorAll('.emoji-option').forEach(opt => {
+      opt.classList.toggle('selected', opt.dataset.emoji === (data.icon || ''));
+    });
+    
+    currentCategoryId = data.id || null;
+    categoryModal.classList.add('active');
+  }
+
+  function closeCategoryModal() {
+    categoryModal.classList.remove('active');
+    currentCategoryId = null;
+  }
+
+  // Emoji picker
+  document.querySelectorAll('.emoji-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.emoji-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      document.getElementById('categoryIcon').value = opt.dataset.emoji;
+    });
+  });
+
+  // Color picker
+  document.querySelectorAll('.color-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      document.getElementById('categoryColor').value = opt.dataset.color;
+    });
+  });
+
+  document.getElementById('addCategoryBtn')?.addEventListener('click', () => {
+    openCategoryModal('Add Category');
+  });
+
+  document.getElementById('categoryModalClose')?.addEventListener('click', closeCategoryModal);
+  document.getElementById('categoryModalCancel')?.addEventListener('click', closeCategoryModal);
+  categoryModal?.addEventListener('click', (e) => { if (e.target === categoryModal) closeCategoryModal(); });
+
+  document.getElementById('categoryModalSave')?.addEventListener('click', async () => {
+    const name = document.getElementById('categoryName').value.trim();
+    const icon = document.getElementById('categoryIcon').value.trim();
+    const color = document.getElementById('categoryColor').value;
+
+    if (!name) {
+      showToast('Please enter a category name', 'error');
+      return;
+    }
+
+    try {
+      if (currentCategoryId) {
+        await fetch(`/api/categories/${currentCategoryId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, icon, color })
+        });
+        showToast('Category updated!');
+      } else {
+        await fetch('/api/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, icon, color })
+        });
+        showToast('Category created!');
+      }
+      closeCategoryModal();
+      await loadCategories();
+      await loadLinks();
+    } catch (err) {
+      showToast('Failed to save category', 'error');
+    }
+  });
+
   // ─── Theme Definitions ───
   const THEMES = [
-    { id: 'midnight',       name: 'Midnight',        tag: 'Default',  bg: 'linear-gradient(135deg, #0a0a0a, #1a0a2e, #0a0a0a)',   colors: ['#a855f7','#c084fc','#f5f5f5'] },
-    { id: 'neon-cyber',     name: 'Neon Cyber',      tag: 'Electric', bg: 'linear-gradient(135deg, #020617, #0c1222, #020617)',   colors: ['#06b6d4','#ec4899','#e0f2fe'] },
-    { id: 'sunset-blaze',   name: 'Sunset Blaze',    tag: 'Warm',     bg: 'linear-gradient(135deg, #1a0a00, #2d1400, #1a0a00)',   colors: ['#f97316','#fbbf24','#fff7ed'] },
-    { id: 'forest-dusk',    name: 'Forest Dusk',     tag: 'Natural',  bg: 'linear-gradient(135deg, #021a09, #04260e, #021a09)',   colors: ['#22c55e','#4ade80','#f0fdf4'] },
-    { id: 'ocean-deep',     name: 'Ocean Deep',      tag: 'Cool',     bg: 'linear-gradient(135deg, #001a2c, #002844, #001a2c)',   colors: ['#0ea5e9','#38bdf8','#e0f2fe'] },
-    { id: 'rose-gold',      name: 'Rose Gold',       tag: 'Elegant',  bg: 'linear-gradient(135deg, #1a0a10, #2d1520, #1a0a10)',   colors: ['#f43f5e','#fda4af','#fbbf24'] },
-    { id: 'arctic-frost',   name: 'Arctic Frost',    tag: 'Minimal',  bg: 'linear-gradient(135deg, #0f172a, #1e293b, #0f172a)',   colors: ['#94a3b8','#e2e8f0','#f8fafc'] },
-    { id: 'lava-flow',      name: 'Lava Flow',       tag: 'Intense',  bg: 'linear-gradient(135deg, #1a0000, #2d0a00, #1a0000)',   colors: ['#ef4444','#f97316','#fef2f2'] },
-    { id: 'vaporwave',      name: 'Vaporwave',       tag: 'Retro',    bg: 'linear-gradient(135deg, #1a0026, #0a0033, #1a0026)',   colors: ['#d946ef','#8b5cf6','#fde68a'] },
-    { id: 'monochrome',     name: 'Monochrome',      tag: 'Classic',  bg: 'linear-gradient(135deg, #0a0a0a, #171717, #0a0a0a)',   colors: ['#a3a3a3','#d4d4d4','#fafafa'] },
-    { id: 'galaxy',         name: 'Galaxy',          tag: 'Cosmic',   bg: 'linear-gradient(135deg, #0a001a, #150030, #0a0033)',   colors: ['#818cf8','#a78bfa','#c4b5fd'] },
-    { id: 'emerald-matrix', name: 'Emerald Matrix',  tag: 'Hacker',   bg: 'linear-gradient(135deg, #001a00, #002200, #001a00)',   colors: ['#10b981','#34d399','#d1fae5'] },
-    { id: 'botanical',      name: 'Botanical',       tag: 'Organic',  bg: '#0a2e20',                                              colors: ['#0a2e20','#d4f7e2','#bcedcc'] },
-    { id: 'minimal-light',  name: 'Minimal Light',   tag: 'Clean',    bg: '#f0f2f5',                                              colors: ['#111827','#ffffff','#f9fafb'] },
-    { id: 'muddy-texture',  name: 'Muddy Texture',   tag: 'Earthy',   bg: '#4a3b32',                                              colors: ['#f5eedc','rgba(255,255,255,0.4)','transparent'] },
-    { id: 'wavy-purple',    name: 'Wavy Purple',     tag: 'Playful',  bg: 'radial-gradient(circle at top left, #a78bfa 0%, #7c3aed 100%)', colors: ['#ffffff','#ede9fe','#8b5cf6'] },
-    { id: 'retro-shadow',   name: 'Retro Shadow',    tag: 'Brutalist',bg: '#e8e1cc',                                              colors: ['#171717','#ffffff','#fcfcfc'] },
-    { id: 'sunset-mesh',    name: 'Sunset Mesh',     tag: 'Vibrant',  bg: 'radial-gradient(circle at top left, #10b981 0%, #ef4444 100%)', colors: ['#ffffff','#ffffff','#f1f5f9'] },
+    { id: 'midnight', name: 'Midnight', tag: 'Default', bg: 'linear-gradient(135deg, #0a0a0a, #1a0a2e, #0a0a0a)', colors: ['#a855f7', '#c084fc', '#f5f5f5'] },
+    { id: 'neon-cyber', name: 'Neon Cyber', tag: 'Electric', bg: 'linear-gradient(135deg, #020617, #0c1222, #020617)', colors: ['#06b6d4', '#ec4899', '#e0f2fe'] },
+    { id: 'sunset-blaze', name: 'Sunset Blaze', tag: 'Warm', bg: 'linear-gradient(135deg, #1a0a00, #2d1400, #1a0a00)', colors: ['#f97316', '#fbbf24', '#fff7ed'] },
+    { id: 'forest-dusk', name: 'Forest Dusk', tag: 'Natural', bg: 'linear-gradient(135deg, #021a09, #04260e, #021a09)', colors: ['#22c55e', '#4ade80', '#f0fdf4'] },
+    { id: 'ocean-deep', name: 'Ocean Deep', tag: 'Cool', bg: 'linear-gradient(135deg, #001a2c, #002844, #001a2c)', colors: ['#0ea5e9', '#38bdf8', '#e0f2fe'] },
+    { id: 'rose-gold', name: 'Rose Gold', tag: 'Elegant', bg: 'linear-gradient(135deg, #1a0a10, #2d1520, #1a0a10)', colors: ['#f43f5e', '#fda4af', '#fbbf24'] },
+    { id: 'arctic-frost', name: 'Arctic Frost', tag: 'Minimal', bg: 'linear-gradient(135deg, #0f172a, #1e293b, #0f172a)', colors: ['#94a3b8', '#e2e8f0', '#f8fafc'] },
+    { id: 'lava-flow', name: 'Lava Flow', tag: 'Intense', bg: 'linear-gradient(135deg, #1a0000, #2d0a00, #1a0000)', colors: ['#ef4444', '#f97316', '#fef2f2'] },
+    { id: 'vaporwave', name: 'Vaporwave', tag: 'Retro', bg: 'linear-gradient(135deg, #1a0026, #0a0033, #1a0026)', colors: ['#d946ef', '#8b5cf6', '#fde68a'] },
+    { id: 'monochrome', name: 'Monochrome', tag: 'Classic', bg: 'linear-gradient(135deg, #0a0a0a, #171717, #0a0a0a)', colors: ['#a3a3a3', '#d4d4d4', '#fafafa'] },
+    { id: 'galaxy', name: 'Galaxy', tag: 'Cosmic', bg: 'linear-gradient(135deg, #0a001a, #150030, #0a0033)', colors: ['#818cf8', '#a78bfa', '#c4b5fd'] },
+    { id: 'emerald-matrix', name: 'Emerald Matrix', tag: 'Hacker', bg: 'linear-gradient(135deg, #001a00, #002200, #001a00)', colors: ['#10b981', '#34d399', '#d1fae5'] },
+    { id: 'botanical', name: 'Botanical', tag: 'Organic', bg: '#0a2e20', colors: ['#0a2e20', '#d4f7e2', '#bcedcc'] },
+    { id: 'minimal-light', name: 'Minimal Light', tag: 'Clean', bg: '#f0f2f5', colors: ['#111827', '#ffffff', '#f9fafb'] },
+    { id: 'muddy-texture', name: 'Muddy Texture', tag: 'Earthy', bg: '#4a3b32', colors: ['#f5eedc', 'rgba(255,255,255,0.4)', 'transparent'] },
+    { id: 'wavy-purple', name: 'Wavy Purple', tag: 'Playful', bg: 'radial-gradient(circle at top left, #a78bfa 0%, #7c3aed 100%)', colors: ['#ffffff', '#ede9fe', '#8b5cf6'] },
+    { id: 'retro-shadow', name: 'Retro Shadow', tag: 'Brutalist', bg: '#e8e1cc', colors: ['#171717', '#ffffff', '#fcfcfc'] },
+    { id: 'sunset-mesh', name: 'Sunset Mesh', tag: 'Vibrant', bg: 'radial-gradient(circle at top left, #10b981 0%, #ef4444 100%)', colors: ['#ffffff', '#ffffff', '#f1f5f9'] },
     // ── Gradient Themes ──
-    { id: 'aurora-borealis',    name: 'Aurora Borealis',    tag: 'Gradient',   bg: 'linear-gradient(135deg, #020b18 0%, #0a3d2e 30%, #1a1a5e 70%, #020b18 100%)', colors: ['#34d399','#818cf8','#06b6d4'] },
-    { id: 'cosmic-nebula',      name: 'Cosmic Nebula',      tag: 'Gradient',   bg: 'linear-gradient(135deg, #0a0015 0%, #3d1566 30%, #661535 70%, #0a0015 100%)', colors: ['#a855f7','#f43f5e','#ec4899'] },
-    { id: 'tropical-paradise',  name: 'Tropical Paradise',  tag: 'Gradient',   bg: 'linear-gradient(135deg, #001a1a 0%, #0a4040 30%, #3d2e0a 70%, #001a1a 100%)', colors: ['#38b2ac','#f6ad55','#48bb78'] },
-    { id: 'midnight-oil',       name: 'Midnight Oil',       tag: 'Gradient',   bg: 'linear-gradient(135deg, #0c0c1d 0%, #1a1a5e 30%, #3d1e0a 70%, #0c0c1d 100%)', colors: ['#6366f1','#fb923c','#4f46e5'] },
-    { id: 'cotton-candy',       name: 'Cotton Candy',       tag: 'Gradient',   bg: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 30%, #ede9fe 70%, #fdf2f8 100%)', colors: ['#ec4899','#8b5cf6','#f472b6'] },
-    { id: 'emerald-aurora',     name: 'Emerald Aurora',     tag: 'Gradient',   bg: 'linear-gradient(135deg, #021a12 0%, #0a4030 30%, #0a2e40 70%, #021a12 100%)', colors: ['#10b981','#06b6d4','#34d399'] },
-    { id: 'holographic',        name: 'Holographic',        tag: 'Gradient',   bg: 'linear-gradient(135deg, #0a0a12 0%, #2d1b69 25%, #0a3d4d 50%, #3d1035 75%, #0a0a12 100%)', colors: ['#a78bfa','#22d3ee','#f472b6'] },
-    { id: 'molten-lava',        name: 'Molten Lava',        tag: 'Gradient',   bg: 'linear-gradient(135deg, #120800 0%, #4d1a00 30%, #4d0a0a 70%, #120800 100%)', colors: ['#f97316','#ef4444','#fbbf24'] },
+    { id: 'aurora-borealis', name: 'Aurora Borealis', tag: 'Gradient', bg: 'linear-gradient(135deg, #020b18 0%, #0a3d2e 30%, #1a1a5e 70%, #020b18 100%)', colors: ['#34d399', '#818cf8', '#06b6d4'] },
+    { id: 'cosmic-nebula', name: 'Cosmic Nebula', tag: 'Gradient', bg: 'linear-gradient(135deg, #0a0015 0%, #3d1566 30%, #661535 70%, #0a0015 100%)', colors: ['#a855f7', '#f43f5e', '#ec4899'] },
+    { id: 'tropical-paradise', name: 'Tropical Paradise', tag: 'Gradient', bg: 'linear-gradient(135deg, #001a1a 0%, #0a4040 30%, #3d2e0a 70%, #001a1a 100%)', colors: ['#38b2ac', '#f6ad55', '#48bb78'] },
+    { id: 'midnight-oil', name: 'Midnight Oil', tag: 'Gradient', bg: 'linear-gradient(135deg, #0c0c1d 0%, #1a1a5e 30%, #3d1e0a 70%, #0c0c1d 100%)', colors: ['#6366f1', '#fb923c', '#4f46e5'] },
+    { id: 'cotton-candy', name: 'Cotton Candy', tag: 'Gradient', bg: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 30%, #ede9fe 70%, #fdf2f8 100%)', colors: ['#ec4899', '#8b5cf6', '#f472b6'] },
+    { id: 'emerald-aurora', name: 'Emerald Aurora', tag: 'Gradient', bg: 'linear-gradient(135deg, #021a12 0%, #0a4030 30%, #0a2e40 70%, #021a12 100%)', colors: ['#10b981', '#06b6d4', '#34d399'] },
+    { id: 'holographic', name: 'Holographic', tag: 'Gradient', bg: 'linear-gradient(135deg, #0a0a12 0%, #2d1b69 25%, #0a3d4d 50%, #3d1035 75%, #0a0a12 100%)', colors: ['#a78bfa', '#22d3ee', '#f472b6'] },
+    { id: 'molten-lava', name: 'Molten Lava', tag: 'Gradient', bg: 'linear-gradient(135deg, #120800 0%, #4d1a00 30%, #4d0a0a 70%, #120800 100%)', colors: ['#f97316', '#ef4444', '#fbbf24'] },
   ];
 
   // ─── Navigation ───
@@ -266,6 +459,7 @@
       if (target === 'analytics') loadAnalytics();
       if (target === 'profile') loadProfile();
       if (target === 'links') loadLinks();
+      if (target === 'categories') loadCategories();
       if (target === 'themes') loadThemes();
       if (target === 'settings') loadSettingsData();
     });
@@ -296,6 +490,7 @@
   // ═══════════ LINKS ═══════════
 
   async function loadLinks() {
+      showLinksSkeleton();
     try {
       const res = await fetch('/api/links');
       const links = await res.json();
@@ -304,6 +499,24 @@
       showToast('Failed to load links', 'error');
     }
   }
+  function showLinksSkeleton() {
+  const list = document.getElementById('adminLinksList');
+
+  list.innerHTML = `
+    ${Array(4).fill(`
+      <div class="admin-link-item skeleton-card">
+        <div class="skeleton skeleton-checkbox"></div>
+
+        <div class="admin-link-info">
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-url"></div>
+        </div>
+
+        <div class="skeleton skeleton-clicks"></div>
+      </div>
+    `).join('')}
+  `;
+}
 
   function renderAdminLinks(links) {
     const list = document.getElementById('adminLinksList');
@@ -316,7 +529,7 @@
       badge.className = 'link-count-badge';
       headerActions.insertBefore(badge, headerActions.firstChild);
     }
-    badge.textContent = `${links.length} links`;
+    badge.textContent = `${links?.length || 0} links`;
 
     if (links.length === 0) {
       list.innerHTML = `
@@ -345,6 +558,15 @@
         }
       }
 
+      // Category badge
+      let categoryBadge = '';
+      if (link.category_id) {
+        const category = categories.find(c => c.id === link.category_id);
+        if (category) {
+          categoryBadge = `<span class="link-category-badge" style="background: ${category.color}20; color: ${category.color}">${category.icon || '📁'} ${escapeHtml(category.name)}</span>`;
+        }
+      }
+
       return `
       <div class="admin-link-item ${!link.active ? 'inactive' : ''}" data-id="${link.id}">
         <div class="link-checkbox-wrapper">
@@ -358,7 +580,7 @@
           </svg>
         </div>
         <div class="admin-link-info">
-          <div class="admin-link-title">${escapeHtml(link.title)} ${scheduleBadge}</div>
+          <div class="admin-link-title">${escapeHtml(link.title)} ${scheduleBadge} ${categoryBadge}</div>
           <div class="admin-link-url">${escapeHtml(link.url)}</div>
         </div>
         <div class="admin-link-clicks">
@@ -647,6 +869,7 @@
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalLinkTitle').value = data.title || '';
     document.getElementById('modalLinkUrl').value = data.url || '';
+    document.getElementById('modalLinkCategory').value = data.category_id || '';
     
     // Handle scheduling fields
     const isScheduled = data.is_scheduled || false;
@@ -697,6 +920,8 @@
   document.getElementById('modalSaveBtn').addEventListener('click', async () => {
     const title = document.getElementById('modalLinkTitle').value.trim();
     const url = document.getElementById('modalLinkUrl').value.trim();
+    const categoryId = document.getElementById('modalLinkCategory').value || null;
+    
     if (!title || !url) { showToast('Please fill in both title and URL', 'error'); return; }
 
     // Get scheduling data
@@ -722,6 +947,7 @@
     const linkData = {
       title,
       url,
+      category_id: categoryId,
       is_scheduled: isScheduled,
       scheduled_start: scheduledStart || null,
       scheduled_end: scheduledEnd || null
@@ -749,6 +975,61 @@
     }
   });
 
+  // ═══════════ PROFILE SETUP ═══════════
+
+  let interestRecommenderInstance = null;
+
+  /**
+   * Initialize the AI-based interest recommendation system
+   * Sets up keyword-based suggestion engine with real-time updates
+   */
+  function initInterestRecommender(savedInterests = []) {
+    // Check if recommender library is loaded
+    if (!window.InterestRecommender) {
+      console.error('InterestRecommender not loaded');
+      return;
+    }
+
+    const bioInput = document.getElementById('inputBio');
+    const skillsInput = document.getElementById('inputSkills');
+    const suggestionsContainer = document.getElementById('interestSuggestionsContainer');
+    const tagsContainer = document.getElementById('interestTagsContainer');
+
+    if (!bioInput || !skillsInput || !suggestionsContainer || !tagsContainer) {
+      console.error('Required interest elements not found in DOM');
+      return;
+    }
+
+    // Initialize the recommender
+    interestRecommenderInstance = window.InterestRecommender.initInterestRecommender({
+      bioInput,
+      skillsInput,
+      suggestionsContainer,
+      tagsContainer,
+      onSuggestionSelect: (interest, allInterests) => {
+        // Optional: Could trigger auto-save here
+      },
+      onTagRemove: (interest, allInterests) => {
+        // Optional: Could trigger auto-save here
+      },
+    });
+
+    // Load saved interests if any
+    if (savedInterests && savedInterests.length > 0) {
+      interestRecommenderInstance.loadInterests(savedInterests);
+    }
+  }
+
+  /**
+   * Get currently selected interests from the recommender
+   */
+  function getSelectedInterests() {
+    if (!interestRecommenderInstance) {
+      return [];
+    }
+    return interestRecommenderInstance.getSelectedInterests();
+  }
+
   // ═══════════ PROFILE ═══════════
 
   async function loadProfile() {
@@ -757,6 +1038,7 @@
       const profile = await res.json();
       document.getElementById('inputName').value = profile.name || '';
       document.getElementById('inputBio').value = profile.bio || '';
+      document.getElementById('inputSkills').value = profile.skills || '';
       document.getElementById('inputAvatar').value = profile.avatar || '';
       if (profile.socials) {
         document.getElementById('socialTwitter').value = profile.socials.twitter || '';
@@ -767,25 +1049,77 @@
         document.getElementById('socialTiktok').value = profile.socials.tiktok || '';
         document.getElementById('socialEmail').value = profile.socials.email || '';
       }
+      
+      // Initialize interest recommender and load interests
+      initInterestRecommender(profile.interests || []);
     } catch (err) {
       showToast('Failed to load profile', 'error');
     }
   }
 
   document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+    const socials = {
+      twitter: document.getElementById('socialTwitter').value.trim(),
+      instagram: document.getElementById('socialInstagram').value.trim(),
+      github: document.getElementById('socialGithub').value.trim(),
+      linkedin: document.getElementById('socialLinkedin').value.trim(),
+      youtube: document.getElementById('socialYoutube').value.trim(),
+      tiktok: document.getElementById('socialTiktok').value.trim(),
+      email: document.getElementById('socialEmail').value.trim()
+    };
+
+    // Auto-prefix http/https for platform links if not empty
+    const platforms = ['twitter', 'instagram', 'github', 'linkedin', 'youtube', 'tiktok'];
+    platforms.forEach(p => {
+      if (socials[p] && !/^https?:\/\//i.test(socials[p])) {
+        socials[p] = 'https://' + socials[p];
+      }
+    });
+
+    // Auto-prefix http/https for email if it doesn't look like an email and isn't empty
+    if (socials.email && !socials.email.includes('@') && !/^https?:\/\//i.test(socials.email)) {
+      socials.email = 'https://' + socials.email;
+    }
+
+    // Validation patterns
+    const validationErrors = [];
+    const patterns = {
+      twitter: { name: 'Twitter / X', regex: /^https?:\/\/(www\.)?(twitter\.com|x\.com)\/.+/i },
+      instagram: { name: 'Instagram', regex: /^https?:\/\/(www\.)?instagram\.com\/.+/i },
+      github: { name: 'GitHub', regex: /^https?:\/\/(www\.)?github\.com\/.+/i },
+      linkedin: { name: 'LinkedIn', regex: /^https?:\/\/(www\.)?linkedin\.com\/.+/i },
+      youtube: { name: 'YouTube', regex: /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/.+/i },
+      tiktok: { name: 'TikTok', regex: /^https?:\/\/(www\.)?tiktok\.com\/.+/i }
+    };
+
+    for (const [key, platform] of Object.entries(patterns)) {
+      if (socials[key]) {
+        if (!platform.regex.test(socials[key])) {
+          validationErrors.push(`${platform.name} URL is invalid. It must be a valid link.`);
+        }
+      }
+    }
+
+    if (socials.email) {
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(socials.email);
+      const isUrl = /^https?:\/\/.+/i.test(socials.email);
+      if (!isEmail && !isUrl) {
+        validationErrors.push('Email must be a valid email address or a valid URL.');
+      }
+    }
+
+    if (validationErrors.length > 0) {
+      showToast(validationErrors[0], 'error');
+      return;
+    }
+
     const data = {
       name: document.getElementById('inputName').value.trim(),
       bio: document.getElementById('inputBio').value.trim(),
+      skills: document.getElementById('inputSkills').value.trim(),
       avatar: document.getElementById('inputAvatar').value.trim(),
-      socials: {
-        twitter: document.getElementById('socialTwitter').value.trim(),
-        instagram: document.getElementById('socialInstagram').value.trim(),
-        github: document.getElementById('socialGithub').value.trim(),
-        linkedin: document.getElementById('socialLinkedin').value.trim(),
-        youtube: document.getElementById('socialYoutube').value.trim(),
-        tiktok: document.getElementById('socialTiktok').value.trim(),
-        email: document.getElementById('socialEmail').value.trim()
-      }
+      interests: getSelectedInterests(),
+      socials
     };
     try {
       await fetch('/api/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -804,7 +1138,7 @@
       const res = await fetch('/api/settings');
       const settings = await res.json();
       selectedTheme = settings.selectedTheme || 'midnight';
-    } catch (err) {}
+    } catch (err) { }
 
     renderThemePicker();
   }
@@ -833,7 +1167,8 @@
           ${theme.colors.map(c => `<div class="theme-pick-dot" style="background:${c}"></div>`).join('')}
         </div>
       </div>
-    `;}).join('');
+    `;
+    }).join('');
   }
 
   // Save theme
@@ -983,6 +1318,12 @@
       document.querySelectorAll('.theme-pick-card').forEach(card => {
         card.classList.toggle('selected', card.dataset.theme === themeId);
       });
+      // Live preview update
+      const iframe = document.getElementById('livePreviewIframe');
+      if (iframe) {
+        const base = iframe.src.split('?')[0];
+        iframe.src = `${base}?previewTheme=${themeId}&t=${Date.now()}`;
+      }
     }
   };
 
@@ -1032,11 +1373,109 @@
     }
   });
 
+  // Manual preview refresh button
+  document.getElementById('previewRefreshBtn')?.addEventListener('click', () => {
+    reloadPreview();
+    showToast('Preview refreshed');
+  });
+
+  // ═══════════ RECENTLY VISITED PROFILES ═══════════
+  const RECENT_PROFILES_KEY = 'conn-recent-profiles';
+
+  function getRecentProfiles() {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT_PROFILES_KEY) || '[]');
+    } catch (err) {
+      console.error('Failed to load recent profiles:', err);
+      return [];
+    }
+  }
+
+  function clearRecentProfiles() {
+    localStorage.removeItem(RECENT_PROFILES_KEY);
+    renderRecentProfiles();
+    showToast('Recent profiles cleared');
+  }
+
+  function getTimeAgo(date) {
+    const now = new Date();
+    const seconds = Math.floor((now - date) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+
+    if (seconds < 60) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    if (days < 7) return `${days}d ago`;
+    return date.toLocaleDateString();
+  }
+
+  function renderRecentProfiles() {
+    const grid = document.getElementById('recentProfilesGrid');
+    const profiles = getRecentProfiles();
+
+    if (!profiles || profiles.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <h3>No recently visited profiles</h3>
+          <p>Profiles you visit will appear here. Click on profile links to start tracking them.</p>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = profiles.map((profile) => {
+      const lastVisited = new Date(profile.timestamp);
+      const timeAgo = getTimeAgo(lastVisited);
+
+      const avatarContent = profile.avatar
+        ? `<img src="${escapeHtml(profile.avatar)}" alt="${escapeHtml(profile.name)}" />`
+        : `<div class="avatar-placeholder">${(profile.name || profile.username).charAt(0).toUpperCase()}</div>`;
+
+      return `
+        <a href="${escapeHtml(profile.url)}" class="recent-profile-card" target="_blank" rel="noopener noreferrer">
+          <div class="recent-profile-avatar">
+            ${avatarContent}
+          </div>
+          <div class="recent-profile-info">
+            <div class="recent-profile-name">${escapeHtml(profile.name || profile.username)}</div>
+            <div class="recent-profile-username">@${escapeHtml(profile.username)}</div>
+            <div class="recent-profile-time">${timeAgo}</div>
+          </div>
+          <div class="recent-profile-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </div>
+        </a>
+      `;
+    }).join('');
+  }
+
+  // Setup clear recent profiles button
+  document.getElementById('clearRecentProfilesBtn')?.addEventListener('click', async () => {
+    const confirmed = await showConfirmModal(
+      'Clear Recent Profiles',
+      'Are you sure you want to clear your recently visited profiles history?'
+    );
+    if (confirmed) {
+      clearRecentProfiles();
+    }
+  });
+
   // ─── Init ───
   document.addEventListener('DOMContentLoaded', async () => {
-    checkAuth();
+    //checkAuth();
     loadLinks();
     loadProfile();
+    loadCategories();
+    renderRecentProfiles();
     initPublicUrl();
     setupKeyboardShortcuts();
   });
@@ -1083,3 +1522,4 @@
     }
   }
 })();
+

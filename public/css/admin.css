@@ -1,14 +1,14 @@
-/* ═══════════════════════════════════════════════════════════
-   CONN — Admin Dashboard Styles
-   ═══════════════════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   CONN â€” Admin Dashboard Styles
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-/* ─── Layout ─── */
+/* â”€â”€â”€ Layout â”€â”€â”€ */
 .admin-layout {
   display: flex;
   min-height: 100vh;
 }
 
-/* ─── Sidebar ─── */
+/* â”€â”€â”€ Sidebar â”€â”€â”€ */
 .admin-sidebar {
   width: 260px;
   background: var(--bg-secondary);
@@ -99,7 +99,7 @@
   border-top: 1px solid var(--border);
 }
 
-/* ─── Public URL Bar ─── */
+/* â”€â”€â”€ Public URL Bar â”€â”€â”€ */
 .sidebar-public-url {
   background: rgba(168, 85, 247, 0.06);
   border: 1px solid rgba(168, 85, 247, 0.15);
@@ -198,7 +198,7 @@
   color: #ef4444;
 }
 
-/* ─── Main Content ─── */
+/* â”€â”€â”€ Main Content â”€â”€â”€ */
 .admin-main {
   flex: 1;
   margin-left: 260px;
@@ -226,7 +226,7 @@
   gap: 10px;
 }
 
-/* ─── Stats Cards ─── */
+/* â”€â”€â”€ Stats Cards â”€â”€â”€ */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -265,7 +265,7 @@
   background-clip: text;
 }
 
-/* ─── Buttons ─── */
+/* â”€â”€â”€ Buttons â”€â”€â”€ */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -323,7 +323,7 @@
   height: 16px;
 }
 
-/* ─── Section Card ─── */
+/* â”€â”€â”€ Section Card â”€â”€â”€ */
 .section-card {
   background: var(--bg-glass);
   border: 1px solid var(--border);
@@ -345,7 +345,7 @@
   font-size: 1.1rem;
 }
 
-/* ─── Link Item (Admin) ─── */
+/* â”€â”€â”€ Link Item (Admin) â”€â”€â”€ */
 .admin-links-list {
   display: flex;
   flex-direction: column;
@@ -471,7 +471,7 @@
   transform: translateX(16px);
 }
 
-/* ─── Form Fields ─── */
+/* â”€â”€â”€ Form Fields â”€â”€â”€ */
 .form-group {
   margin-bottom: 18px;
 }
@@ -511,7 +511,51 @@ textarea.form-input {
   min-height: 80px;
 }
 
-/* ─── Character Counter ─── */
+/* â”€â”€â”€ Select Dropdown â”€â”€â”€ */
+select.form-input {
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  color-scheme: dark;
+}
+
+select.form-input option {
+  background-color: #2a2a2a !important;
+  background: #2a2a2a !important;
+  color: #e5e5e5 !important;
+  padding: 10px;
+}
+
+select.form-input option:checked,
+select.form-input option:hover {
+  background: linear-gradient(0deg, var(--accent) 0%, var(--accent) 100%) !important;
+  background-color: var(--accent) !important;
+  color: white !important;
+}
+
+/* Webkit browsers (Chrome, Edge, Safari) */
+select.form-input::-webkit-scrollbar {
+  width: 8px;
+}
+
+select.form-input::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+
+select.form-input::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+}
+
+
+
+
+/* â”€â”€â”€ Character Counter â”€â”€â”€ */
 .char-counter {
   margin-top: 6px;
   font-size: 0.8rem;
@@ -534,7 +578,7 @@ textarea.form-input {
   font-weight: 700;
 }
 
-/* ─── Modal ─── */
+/* â”€â”€â”€ Modal â”€â”€â”€ */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -613,7 +657,7 @@ textarea.form-input {
   border-top: 1px solid var(--border);
 }
 
-/* ─── Toast Notification ─── */
+/* â”€â”€â”€ Toast Notification â”€â”€â”€ */
 .toast-container {
   position: fixed;
   bottom: 24px;
@@ -665,7 +709,7 @@ textarea.form-input {
   }
 }
 
-/* ─── Preview Panel ─── */
+/* â”€â”€â”€ Preview Panel â”€â”€â”€ */
 .preview-panel {
   position: fixed;
   top: 0;
@@ -736,7 +780,7 @@ textarea.form-input {
   background: var(--bg-primary);
 }
 
-/* ─── Empty State ─── */
+/* â”€â”€â”€ Empty State â”€â”€â”€ */
 .empty-state {
   text-align: center;
   padding: 48px 20px;
@@ -761,7 +805,7 @@ textarea.form-input {
   font-size: 0.875rem;
 }
 
-/* ─── Mobile Sidebar Toggle ─── */
+/* â”€â”€â”€ Mobile Sidebar Toggle â”€â”€â”€ */
 .sidebar-toggle {
   display: none;
   position: fixed;
@@ -783,7 +827,7 @@ textarea.form-input {
   height: 20px;
 }
 
-/* ─── Sections ─── */
+/* â”€â”€â”€ Sections â”€â”€â”€ */
 .admin-section {
   display: none;
 }
@@ -793,7 +837,7 @@ textarea.form-input {
   animation: fadeIn 0.3s var(--ease-out);
 }
 
-/* ─── Profile Form ─── */
+/* â”€â”€â”€ Profile Form â”€â”€â”€ */
 .profile-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -804,7 +848,7 @@ textarea.form-input {
   grid-column: 1 / -1;
 }
 
-/* ─── Responsive ─── */
+/* â”€â”€â”€ Responsive â”€â”€â”€ */
 @media (max-width: 1100px) {
   .preview-panel {
     display: none;
@@ -844,7 +888,7 @@ textarea.form-input {
   }
 }
 
-/* ─── Subscription Access Control ─── */
+/* â”€â”€â”€ Subscription Access Control â”€â”€â”€ */
 
 /* Upgrade Banner */
 .upgrade-banner {
@@ -1073,7 +1117,7 @@ textarea.form-input {
   color: #fbbf24;
 }
 
-/* ─── Schedule Badges ─── */
+/* â”€â”€â”€ Schedule Badges â”€â”€â”€ */
 .schedule-badge {
   display: inline-flex;
   align-items: center;
@@ -1105,7 +1149,7 @@ textarea.form-input {
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
-/* ─── Link Count Badge ─── */
+/* â”€â”€â”€ Link Count Badge â”€â”€â”€ */
 .link-count-badge {
   display: inline-flex;
   align-items: center;
@@ -1119,11 +1163,11 @@ textarea.form-input {
   margin-right: 12px;
 }
 
-/* ═══════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    BULK OPERATIONS STYLES
-   ═══════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
-/* ─── Select All Checkbox ─── */
+/* â”€â”€â”€ Select All Checkbox â”€â”€â”€ */
 .select-all-checkbox {
   display: flex;
   align-items: center;
@@ -1153,7 +1197,7 @@ textarea.form-input {
   accent-color: var(--accent);
 }
 
-/* ─── Link Checkbox ─── */
+/* â”€â”€â”€ Link Checkbox â”€â”€â”€ */
 .link-checkbox-wrapper {
   display: flex;
   align-items: center;
@@ -1173,7 +1217,7 @@ textarea.form-input {
   transform: scale(1.1);
 }
 
-/* ─── Selected Link State ─── */
+/* â”€â”€â”€ Selected Link State â”€â”€â”€ */
 .admin-link-item.selected {
   background: rgba(168, 85, 247, 0.12);
   border-color: var(--accent);
@@ -1209,7 +1253,7 @@ textarea.form-input {
   border-color: var(--accent-light);
 }
 
-/* ─── Floating Bulk Toolbar ─── */
+/* â”€â”€â”€ Floating Bulk Toolbar â”€â”€â”€ */
 .bulk-toolbar {
   position: fixed;
   bottom: 24px;
@@ -1372,7 +1416,7 @@ textarea.form-input {
   transform: scale(0.95);
 }
 
-/* ─── Custom Confirmation Modal ─── */
+/* â”€â”€â”€ Custom Confirmation Modal â”€â”€â”€ */
 .confirm-modal {
   max-width: 420px;
 }
@@ -1421,7 +1465,7 @@ textarea.form-input {
   outline-color: #ef4444;
 }
 
-/* ─── Responsive Bulk Toolbar ─── */
+/* â”€â”€â”€ Responsive Bulk Toolbar â”€â”€â”€ */
 @media (max-width: 768px) {
   .bulk-toolbar {
     left: 16px;
@@ -1509,6 +1553,497 @@ textarea.form-input {
   }
 
   .bulk-toolbar-actions {
+    gap: 6px;
+  }
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   CATEGORIES STYLES
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+/* â”€â”€â”€ Categories List â”€â”€â”€ */
+.categories-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.category-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.category-item:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.category-drag-handle {
+  cursor: grab;
+  color: var(--text-muted);
+  display: flex;
+  padding: 4px;
+}
+
+.category-drag-handle:active {
+  cursor: grabbing;
+}
+
+.category-drag-handle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.category-icon {
+  font-size: 1.5rem;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.category-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.category-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+}
+
+.category-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.category-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* â”€â”€â”€ Emoji Picker â”€â”€â”€ */
+.emoji-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.emoji-option {
+  width: 40px;
+  height: 40px;
+  border: 2px solid transparent;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--duration-fast) var(--ease-out);
+  padding: 0;
+}
+
+.emoji-option:hover {
+  transform: scale(1.15);
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.emoji-option.selected {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+/* â”€â”€â”€ Color Picker â”€â”€â”€ */
+.color-picker {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.color-option {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.color-option:hover {
+  transform: scale(1.1);
+}
+
+.color-option.selected {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-elevated);
+}
+
+/* â”€â”€â”€ Category Badge in Link Item â”€â”€â”€ */
+.link-category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-left: 8px;
+}
+
+/* â”€â”€â”€ Empty State for Categories â”€â”€â”€ */
+.categories-list .empty-state {
+  padding: 60px 20px;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   RECENTLY VISITED PROFILES STYLES
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+
+/* â”€â”€â”€ Recent Profiles Grid â”€â”€â”€ */
+.recent-profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.recent-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--duration-fast) var(--ease-out);
+  overflow: hidden;
+}
+
+.recent-profile-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(168, 85, 247, 0.1);
+}
+
+/* â”€â”€â”€ Recent Profile Avatar â”€â”€â”€ */
+.recent-profile-avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recent-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: white;
+}
+
+/* â”€â”€â”€ Recent Profile Info â”€â”€â”€ */
+.recent-profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-profile-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: text-overflow;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.recent-profile-username {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: text-overflow;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.recent-profile-time {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* â”€â”€â”€ Recent Profile Arrow â”€â”€â”€ */
+.recent-profile-arrow {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.recent-profile-card:hover .recent-profile-arrow {
+  color: var(--accent);
+}
+
+.recent-profile-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* â”€â”€â”€ Mobile Responsiveness â”€â”€â”€ */
+@media (max-width: 768px) {
+  .recent-profiles-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .recent-profiles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recent-profile-card {
+    padding: 14px 16px;
+  }
+
+  .recent-profile-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .recent-profile-name {
+    font-size: 0.9rem;
+  }
+}
+
+
+
+/* -----------------------------------------------------------
+   CONN — Interest Recommendation Styles
+   ----------------------------------------------------------- */
+
+/* --- Interest Suggestions Container --- */
+.interest-suggestions {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(8px);
+}
+
+.interest-suggestions-header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.interest-suggestions-header svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+}
+
+/* --- Suggestion Chips --- */
+.interest-suggestions-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.interest-suggestion-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(236, 72, 153, 0.1));
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--accent-light);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+  white-space: nowrap;
+}
+
+.interest-suggestion-chip:hover {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.2));
+  border-color: rgba(168, 85, 247, 0.5);
+  transform: translateY(-2px);
+}
+
+.interest-suggestion-chip:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.interest-suggestion-chip:active {
+  transform: translateY(0);
+}
+
+.interest-suggestion-chip .chip-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.interest-suggestion-chip:hover .chip-icon {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* --- Interest Tags Container --- */
+.interest-tags-container {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+}
+
+/* --- Interest Tags --- */
+.interest-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: white;
+  animation: slideInTag 0.3s var(--ease-out);
+}
+
+@keyframes slideInTag {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.interest-tag .tag-text {
+  user-select: none;
+}
+
+.interest-tag .tag-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.interest-tag .tag-remove:hover {
+  background: rgba(255, 255, 255, 0.4);
+  transform: scale(1.1);
+}
+
+.interest-tag .tag-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* --- Empty State --- */
+.interest-suggestions p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* --- Profile Grid Layout --- */
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.profile-form-grid .form-group.full {
+  grid-column: 1 / -1;
+}
+
+/* --- Responsive Design --- */
+@media (max-width: 768px) {
+  .interest-suggestion-chip {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+  }
+
+  .interest-tag {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+  }
+
+  .profile-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .interest-suggestions-chips {
+    gap: 6px;
+  }
+
+  .interest-tags-container {
     gap: 6px;
   }
 }

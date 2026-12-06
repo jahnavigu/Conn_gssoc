@@ -10,10 +10,24 @@
   const pathParts = window.location.pathname.split('/').filter(Boolean);
   const isPublicProfile = pathParts[0] === 'u' && pathParts[1];
   const profileUsername = isPublicProfile ? pathParts[1] : null;
+  const urlParams = new URLSearchParams(window.location.search);
+  const previewTheme = urlParams.get('previewTheme');
+
+let activeTheme = null;
+let originalTheme = null;
+
+if (previewTheme) {
+  activeTheme = previewTheme;
+  document.body.className = `theme-${previewTheme}`;
+}
 
   function apiUrl(endpoint) {
     if (isPublicProfile) {
       return `/api/u/${profileUsername}${endpoint}`;
+    }
+    // For /me route, add grouped=true parameter for links endpoint
+    if (endpoint === '/links') {
+      return `/api${endpoint}?grouped=true`;
     }
     return `/api${endpoint}`;
   }
@@ -55,6 +69,34 @@
 
   let currentThemeColor = '168, 85, 247';
 
+// Theme State Management
+let activeTheme = 'midnight';
+let previewThemeState = null;
+function applyTheme(themeName, isPreview = false) {
+  if (!themeName) return;
+
+  // Remove existing theme classes
+  document.body.className = document.body.className
+    .split(' ')
+    .filter(cls => !cls.startsWith('theme-'))
+    .join(' ');
+
+  // Apply new theme
+  document.body.classList.add(`theme-${themeName}`);
+
+  // Update particle colors
+  currentThemeColor =
+    THEME_COLORS[themeName] || '168, 85, 247';
+
+  // Store preview state
+  if (isPreview) {
+    previewThemeState = themeName;
+  } else {
+    activeTheme = themeName;
+    previewThemeState = null;
+  }
+}
+
   // ─── Load Settings & Apply Theme ───
   async function loadSettings() {
     try {
@@ -68,7 +110,9 @@
 
       // Apply theme
       const theme = settings.selectedTheme || 'midnight';
-      document.body.className = `theme-${theme}`;
+      if (!previewTheme) {
+  applyTheme(theme);
+}
       currentThemeColor = THEME_COLORS[theme] || '168, 85, 247';
 
       // Update page title
@@ -84,8 +128,18 @@
 
       // Custom CSS
       if (settings.customCSS) {
-        const style = document.createElement('style');
-        style.textContent = settings.customCSS;
+        var sanitized = settings.customCSS
+          .replace(/javascript\s*:/gi, 'blocked:')
+          .replace(/expression\s*\(/gi, 'blocked(')
+          .replace(/@import\s+/gi, '/* @import blocked */ ')
+          .replace(/-moz-binding\s*:/gi, '/* blocked */')
+          .replace(/behavior\s*:/gi, '/* blocked */')
+          .replace(/url\(["']?data:/gi, 'url(invalid:')
+          .replace(/position\s*:\s*fixed/gi, '/* position:fixed blocked */')
+          .replace(/position\s*:\s*sticky/gi, '/* position:sticky blocked */')
+          .replace(/z-index\s*:/gi, '/* z-index blocked */');
+        var style = document.createElement('style');
+        style.textContent = sanitized;
         document.head.appendChild(style);
       }
     } catch (err) {
@@ -203,7 +257,7 @@
       if (isPublicProfile) {
         const displayName = profile.name || profileUsername;
         const bio = profile.bio || `All links for ${displayName} in one place.`;
-        const pageUrl = `https://conn-delta.vercel.app/u/${profileUsername}`;
+        const pageUrl = `${window.location.origin}/u/${profileUsername}`;
 
         // Title + description
         document.title = `${displayName} — Conn | All Links`;
@@ -257,10 +311,11 @@
       if (profile.socials) {
         Object.entries(profile.socials).forEach(([platform, url]) => {
           if (!url || !SOCIAL_ICONS[platform]) return;
-          const finalUrl = platform === 'email' ? `mailto:${url}` : url;
+          const isUrl = url.startsWith('http://') || url.startsWith('https://');
+          const finalUrl = platform === 'email' ? (isUrl ? url : `mailto:${url}`) : url;
           const btn = document.createElement('a');
           btn.href = finalUrl;
-          btn.target = platform !== 'email' ? '_blank' : '';
+          btn.target = (platform !== 'email' || isUrl) ? '_blank' : '';
           btn.rel = 'noopener noreferrer';
           btn.className = 'social-icon-btn';
           btn.title = platform.charAt(0).toUpperCase() + platform.slice(1);
@@ -273,57 +328,93 @@
     }
   }
 
-  // ─── Render Links ───
+  // ─── Render Links (with Categories) ───
   async function renderLinks() {
     try {
       const res = await fetch(apiUrl('/links'));
       if (!res.ok) {
-        if (!isPublicProfile) return; // Not logged in for /me
+        if (!isPublicProfile) return;
         throw new Error('Failed to load links');
       }
-      const links = await res.json();
+      const data = await res.json();
 
       const container = document.getElementById('linksContainer');
       container.innerHTML = '';
 
-      // For authenticated /api/links, filter active; for public, already filtered by server
-      const activeLinks = isPublicProfile ? links : links.filter(l => l.active);
+      // Handle grouped response format
+      const grouped = data.grouped || [];
+      
+      if (grouped.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: var(--text-secondary); margin-top: 2rem;">No links yet</p>';
+        return;
+      }
 
-      activeLinks.forEach((link, i) => {
-        const card = document.createElement('a');
-        card.href = link.url;
-        card.target = '_blank';
-        card.rel = 'noopener noreferrer';
-        card.className = 'link-card' + (link.style === 'featured' ? ' featured' : '');
-        card.style.animationDelay = `${0.25 + i * 0.1}s`;
+      let animationDelay = 0.25;
 
-        card.innerHTML = `
-          <div class="link-card-icon">${link.title.match(/^\p{Emoji}/u)?.[0] || '🔗'}</div>
-          <div class="link-card-content">
-            <div class="link-card-title">${escapeHtml(link.title.replace(/^\p{Emoji}\s*/u, ''))}</div>
-          </div>
-          <div class="link-card-arrow">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"/>
-              <polyline points="12 5 19 12 12 19"/>
+      // Render each category with its links
+      grouped.forEach(category => {
+        const categorySection = document.createElement('div');
+        categorySection.className = 'category-section';
+        if (category.collapsed_by_default) {
+          categorySection.classList.add('collapsed');
+        }
+        
+        categorySection.innerHTML = `
+          <div class="category-header" onclick="this.parentElement.classList.toggle('collapsed')">
+            <span class="category-header-icon" style="color: ${category.color}">${category.icon}</span>
+            <span class="category-header-name">${escapeHtml(category.name)}</span>
+            <span class="category-header-count">${category.links.length}</span>
+            <svg class="category-header-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
             </svg>
           </div>
+          <div class="category-links"></div>
         `;
 
-        // Track click — use the correct endpoint based on view mode
-        card.addEventListener('click', (e) => {
-          addRipple(e, card);
-          const clickUrl = isPublicProfile
-            ? `/api/u/${profileUsername}/links/${link.id}/click`
-            : `/api/links/${link.id}/click`;
-          fetch(clickUrl, { method: 'POST' }).catch(() => { });
+        const linksContainer = categorySection.querySelector('.category-links');
+        category.links.forEach(link => {
+          const card = createLinkCard(link, animationDelay);
+          linksContainer.appendChild(card);
+          animationDelay += 0.1;
         });
 
-        container.appendChild(card);
+        container.appendChild(categorySection);
       });
     } catch (err) {
       console.error('Failed to load links:', err);
     }
+  }
+
+  function createLinkCard(link, delay) {
+    const card = document.createElement('a');
+    card.href = link.url;
+    card.target = '_blank';
+    card.rel = 'noopener noreferrer';
+    card.className = 'link-card' + (link.style === 'featured' ? ' featured' : '');
+    card.style.animationDelay = `${delay}s`;
+
+    card.innerHTML = `
+      <div class="link-card-icon">${link.title.match(/^\p{Emoji}/u)?.[0] || '🔗'}</div>
+      <div class="link-card-content">
+        <div class="link-card-title">${escapeHtml(link.title.replace(/^\p{Emoji}\s*/u, ''))}</div>
+      </div>
+      <div class="link-card-arrow">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </div>
+    `;
+
+    card.addEventListener('click', (e) => {
+      addRipple(e, card);
+      const clickUrl = isPublicProfile
+        ? `/api/u/${profileUsername}/links/${link.id}/click`
+        : `/api/links/${link.id}/click`;
+      fetch(clickUrl, { method: 'POST' }).catch(() => { });
+    });
+
+    return card;
   }
 
   // ─── Utility ───
@@ -333,11 +424,129 @@
     return div.innerHTML;
   }
 
+  // --- Scroll Progress Indicator ---
+  window.addEventListener("scroll", () => {
+  const scrollTop = document.documentElement.scrollTop;
+
+  const scrollHeight =
+    document.documentElement.scrollHeight -
+    document.documentElement.clientHeight;
+
+  const scrollPercent =
+    (scrollTop / scrollHeight) * 100;
+
+  const progressBar =
+    document.getElementById("scroll-progress");
+
+  if (progressBar) {
+    progressBar.style.width = scrollPercent + "%";
+  }
+  });
+  // --- End Scroll Progress Indicator ---
+  function setupThemePreviewControls() {
+  const controls = document.getElementById('themePreviewControls');
+  const applyBtn = document.getElementById('applyThemeBtn');
+  const cancelBtn = document.getElementById('cancelThemeBtn');
+
+  if (!controls) return;
+
+  // Hide controls if no preview theme exists
+  if (!previewTheme) {
+    controls.style.display = 'none';
+    return;
+  }
+
+  controls.style.display = 'flex';
+
+  // APPLY THEME
+  applyBtn?.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/api/settings/theme', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          selectedTheme: previewTheme
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to save theme');
+      }
+
+      originalTheme = `theme-${previewTheme}`;
+
+      alert('Theme applied successfully!');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to apply theme');
+    }
+  });
+
+  // CANCEL PREVIEW
+  cancelBtn?.addEventListener('click', () => {
+    document.body.className = originalTheme;
+
+    const cleanUrl =
+      window.location.pathname;
+
+    window.history.replaceState({}, '', cleanUrl);
+
+    controls.style.display = 'none';
+  });
+}
+  // ─── Recently Visited Profiles ───
+  function saveRecentProfile(profileData) {
+    if (!isPublicProfile || !profileUsername) return;
+
+    const RECENT_PROFILES_KEY = 'conn-recent-profiles';
+    const MAX_RECENT_PROFILES = 6;
+
+    try {
+      let recentProfiles = JSON.parse(localStorage.getItem(RECENT_PROFILES_KEY) || '[]');
+
+      // Remove duplicate by username (keep only one entry per profile)
+      recentProfiles = recentProfiles.filter(p => p.username !== profileUsername);
+
+      // Prepend newest profile with timestamp
+      const newProfile = {
+        username: profileUsername,
+        name: profileData.name || profileUsername,
+        avatar: profileData.avatar || '',
+        timestamp: Date.now(),
+        url: `/u/${profileUsername}`
+      };
+
+      recentProfiles.unshift(newProfile);
+
+      // Limit to max entries
+      recentProfiles = recentProfiles.slice(0, MAX_RECENT_PROFILES);
+
+      localStorage.setItem(RECENT_PROFILES_KEY, JSON.stringify(recentProfiles));
+    } catch (err) {
+      console.error('Failed to save recent profile:', err);
+    }
+  }
+
   // ─── Init ───
   document.addEventListener('DOMContentLoaded', async () => {
-    await loadSettings();
-    initParticles();
-    renderProfile();
-    renderLinks();
-  });
+  await loadSettings();
+
+  originalTheme = document.body.className;
+
+  initParticles();
+  renderProfile();
+  renderLinks();
+
+  setupThemePreviewControls();
+  
+  // Save profile to recently visited when public profile loads
+  if (isPublicProfile) {
+    fetch(apiUrl('/profile'))
+      .then(res => res.json())
+      .then(profile => saveRecentProfile(profile))
+      .catch(err => console.error('Failed to save recent profile:', err));
+  }
+});
 })();
